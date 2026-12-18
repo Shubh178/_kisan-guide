@@ -101,6 +101,28 @@ header{background:var(--p);color:#fff;padding:11px 14px;box-shadow:0 2px 8px rgb
 .kv small{display:block;font-size:.7rem;font-weight:700;color:var(--mut);text-transform:uppercase}
 .kv b{font-size:.9rem}
 .note{font-size:.75rem;color:var(--mut);text-align:center;margin-top:10px}
+
+/* Crop Intelligence module */
+.intel-card{background:#fff;border:1px solid var(--bdr);border-radius:14px;padding:14px;margin:12px 0}
+.intel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.intel-head h2{font-size:1.02rem;color:var(--p);font-weight:900}
+.intel-head p{font-size:.76rem;color:var(--mut);margin-top:2px}
+.intel-tag{background:#dcfce7;color:#166534;border-radius:999px;padding:5px 9px;font-size:.68rem;font-weight:800;white-space:nowrap}
+.intel-controls{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.intel-controls label{font-size:.68rem;font-weight:800;color:var(--mut);text-transform:uppercase;display:block;margin-bottom:4px}
+.intel-controls select{width:100%;padding:9px;border:1.5px solid var(--bdr);border-radius:9px;background:#fff;font-weight:700}
+.intel-context{background:#f0fdf4;border:1px solid #bbf7d0;border-radius:9px;padding:9px 10px;font-size:.8rem;margin-bottom:10px;color:#14532d}
+.intel-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.intel-stage{border:1px solid #dbe4ee;border-radius:10px;padding:10px;background:#fbfdff}
+.intel-stage h3{font-size:.82rem;color:#14532d;margin-bottom:3px}
+.intel-stage small{font-size:.68rem;color:#64748b;font-weight:800}
+.intel-stage p{font-size:.78rem;margin-top:6px;line-height:1.4}
+.intel-stage b{color:#334155}
+.intel-foot{font-size:.72rem;color:#64748b;line-height:1.45;margin-top:10px}
+.intel-sources{font-size:.72rem;margin-top:8px;display:flex;gap:10px;flex-wrap:wrap}
+.intel-sources a{color:#1d4ed8;text-decoration:underline}
+@media(max-width:560px){.intel-controls,.intel-grid{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -148,6 +170,40 @@ header{background:var(--p);color:#fff;padding:11px 14px;box-shadow:0 2px 8px rgb
       </select>
     </div>
   </div>
+
+  
+  <section class="intel-card" aria-labelledby="intelTitle">
+    <div class="intel-head">
+      <div><h2 id="intelTitle">🌱 Crop Intelligence | फसल मार्गदर्शिका</h2>
+      <p id="intelSub">Stage-wise field actions for Rajasthan farmers</p></div>
+      <span class="intel-tag" id="intelTag">FIELD GUIDE</span>
+    </div>
+    <div class="intel-controls">
+      <div><label id="intelCropLabel" for="intelCrop">Select crop</label>
+        <select id="intelCrop" onchange="renderIntelligence()">
+          <option value="wheat">🌾 Wheat / गेहूं</option>
+          <option value="mustard">🌼 Mustard / सरसों</option>
+          <option value="gram">🟡 Gram / चना</option>
+          <option value="bajra">🌾 Bajra / बाजरा</option>
+          <option value="soybean">🫘 Soybean / सोयाबीन</option>
+          <option value="groundnut">🥜 Groundnut / मूंगफली</option>
+          <option value="maize">🌽 Maize / मक्का</option>
+          <option value="tomato">🍅 Tomato / टमाटर</option>
+        </select>
+      </div>
+      <div><label id="intelDistrictLabel" for="intelDistrictView">Selected district</label>
+        <input id="intelDistrictView" type="text" readonly value="Rajasthan" style="width:100%;padding:9px;border:1.5px solid var(--bdr);border-radius:9px;background:#f8fafc;font-weight:700">
+      </div>
+    </div>
+    <div id="intelContext" class="intel-context" aria-live="polite"></div>
+    <div id="intelStages" class="intel-grid"></div>
+    <div class="intel-foot" id="intelCaution">General field guide only. Confirm sowing window, seed choice and nutrient dose with the current Rajasthan KVK / SAU recommendation and soil test. Do not use this module alone to decide pesticide application.</div>
+    <div class="intel-sources">
+      <a href="https://icar.gov.in/sites/default/files/Circulars/ICAR-En-Kharif-Agro-Advisories-for-Farmers-2025.pdf" target="_blank" rel="noopener">ICAR Kharif Advisory 2025</a>
+      <a href="https://schemes.vikaspedia.in/viewcontent/agriculture/crop-production/package-of-practices/vegetables-1/tomato-1?lgn=en" target="_blank" rel="noopener">Tomato Package of Practices</a>
+      <a href="https://kvks.aau.ac.in/index.php/technology/tomato/" target="_blank" rel="noopener">KVK Tomato Practices</a>
+    </div>
+  </section>
 
   <div class="crops" id="cropGrid"></div>
 
@@ -440,6 +496,74 @@ let lang="en", belt="all", cropId="gram", tab="spray", triageFilter="all";
 const localPreview = JSON.parse(localStorage.getItem("kg_rj_smart_v1")||"{}");
 const openDeep = {};
 
+
+const INTEL_CROPS = {
+  wheat:{en:"Wheat",hi:"गेहूं",seasonEn:"Rabi • usually Oct–Nov sowing",seasonHi:"रबी • सामान्यतः अक्टूबर–नवंबर बुवाई",stages:[
+    ["Establishment","स्थापना","0–20 DAS","0–20 दिन","Use clean, treated seed and a level, well-prepared seedbed. Maintain a uniform, suitable sowing depth.","स्वस्थ व उपचारित बीज लें। खेत समतल रखें और उचित गहराई पर समान बुवाई करें।","Check plant population and fill gaps early.","अंकुरण व पौध संख्या देखें; खाली जगह समय पर भरें।"],
+    ["Crown-root initiation","CRI / जड़ आरंभ","20–25 DAS","20–25 दिन","Protect soil moisture around CRI. Irrigate according to soil texture and field moisture; avoid standing water.","CRI अवस्था में नमी की कमी न होने दें। मिट्टी व खेत की नमी देखकर सिंचाई करें; पानी जमा न होने दें।","Check moisture before irrigation; avoid overwatering.","सिंचाई से पहले नमी जांचें; अधिक पानी न दें।"],
+    ["Tillering","कल्ले बनना","35–50 DAS","35–50 दिन","Keep the crop weed-managed and ensure balanced nutrition based on soil test and the local recommendation.","खरपतवार नियंत्रण रखें और मृदा जांच व स्थानीय सिफारिश के अनुसार संतुलित पोषण दें।","Look for uniform tillers and early weed competition.","कल्लों की समानता और शुरुआती खरपतवार देखें।"],
+    ["Flowering to grain fill","फूल से दाना भरना","Booting to milking","बाली निकलने से दूधिया अवस्था","Avoid moisture stress during flowering and grain filling. Scout for rust and other symptoms; confirm diagnosis before treatment.","फूल व दाना भरते समय नमी की कमी न होने दें। रतुआ आदि के लक्षण देखें और उपचार से पहले पहचान पक्की करें।","Inspect leaves for yellow/orange pustules and lodging.","पत्तियों पर पीले/नारंगी फफोले और फसल गिरने की स्थिति देखें।"]
+  ]},
+  mustard:{en:"Mustard",hi:"सरसों",seasonEn:"Rabi • usually mid-Oct to Nov, depending on zone",seasonHi:"रबी • क्षेत्र के अनुसार मध्य अक्टूबर से नवंबर",stages:[
+    ["Sowing & emergence","बुवाई व अंकुरण","0–15 DAS","0–15 दिन","Use a locally recommended variety, a firm seedbed and line sowing for a uniform stand.","स्थानीय अनुशंसित किस्म, भुरभुरी-समतल क्यारी और कतार में बुवाई अपनाएं।","Check emergence and plant gaps.","अंकुरण व पौधों के बीच खाली जगह देखें।"],
+    ["Rosette","रोसेट अवस्था","20–35 DAS","20–35 दिन","Thin overcrowded plants where needed and control weeds while they are small.","जहां पौधे अधिक घने हों वहां छंटाई करें और खरपतवार छोटी अवस्था में नियंत्रित करें।","Scout for aphids and leaf-feeding insects; conserve beneficial insects.","माहू व पत्ती खाने वाले कीट देखें; मित्र कीटों को बचाएं।"],
+    ["Branching & flowering","शाखा व फूल","35–65 DAS","35–65 दिन","Maintain moisture when needed; avoid excess irrigation and waterlogging. Monitor aphids regularly.","आवश्यकता अनुसार नमी बनाए रखें; अधिक सिंचाई व जलभराव से बचें। माहू की नियमित निगरानी करें।","Check growing tips and flower clusters for aphids.","नई बढ़वार व फूलों के गुच्छों पर माहू देखें।"],
+    ["Siliqua & seed fill","फलियां व दाना भरना","65 DAS onward","65 दिन से आगे","Avoid moisture stress during pod development. Harvest when the crop reaches the locally advised maturity stage.","फली विकास के समय नमी की कमी न होने दें। स्थानीय सलाह के अनुसार पकने पर कटाई करें।","Check pod maturity and shattering risk before harvest.","फलियों की परिपक्वता व दाने झड़ने का जोखिम देखें।"]
+  ]},
+  gram:{en:"Gram (Chana)",hi:"चना",seasonEn:"Rabi • usually Oct–Nov sowing",seasonHi:"रबी • सामान्यतः अक्टूबर–नवंबर बुवाई",stages:[
+    ["Sowing & emergence","बुवाई व अंकुरण","0–15 DAS","0–15 दिन","Use clean seed of a locally recommended variety; ensure good drainage and avoid very deep sowing.","स्थानीय अनुशंसित किस्म का साफ बीज लें; जल निकास अच्छा रखें और बहुत गहरी बुवाई न करें।","Check emergence and collar health.","अंकुरण व तने के आधार का स्वास्थ्य देखें।"],
+    ["Branching","शाखाएं बनना","25–45 DAS","25–45 दिन","Control weeds early. Avoid excess nitrogen; follow soil-test-based nutrient advice and recommended seed inoculation.","खरपतवार जल्दी नियंत्रित करें। अधिक नाइट्रोजन से बचें; मृदा जांच आधारित पोषण व अनुशंसित बीज टीकाकरण अपनाएं।","Look for wilt patches and root damage.","मुरझाने के टुकड़े व जड़ क्षति देखें।"],
+    ["Flowering","फूल अवस्था","45–65 DAS","45–65 दिन","Protect soil moisture at flowering. Start regular scouting for pod-borer eggs and small larvae.","फूल अवस्था में मिट्टी की नमी बचाएं। फली छेदक के अंडे व छोटी इल्ली की नियमित निगरानी शुरू करें।","Use field scouting and pheromone traps as a monitoring aid.","खेत की निगरानी और फेरोमोन ट्रैप को निगरानी साधन के रूप में अपनाएं।"],
+    ["Pod formation & fill","फली बनना व दाना भरना","65–95 DAS","65–95 दिन","Avoid moisture stress during pod filling. Remove heavily damaged pods/plant parts and seek local advice if pest pressure rises.","फली भरते समय नमी की कमी न होने दें। अधिक प्रभावित फलियां/भाग हटाएं और कीट दबाव बढ़ने पर स्थानीय सलाह लें।","Count larvae per row length and assess pod damage.","कतार की लंबाई में इल्लियां व फली क्षति गिनें।"]
+  ]},
+  bajra:{en:"Pearl Millet (Bajra)",hi:"बाजरा",seasonEn:"Kharif • usually June–July with monsoon onset",seasonHi:"खरीफ • मानसून आगमन के साथ सामान्यतः जून–जुलाई",stages:[
+    ["Sowing & establishment","बुवाई व स्थापना","0–15 DAS","0–15 दिन","Sow with adequate soil moisture, use a locally recommended hybrid/variety and maintain line placement.","पर्याप्त नमी में बुवाई करें; स्थानीय अनुशंसित संकर/किस्म लें और कतार में बुवाई करें।","Check germination, seedling gaps and crusting.","अंकुरण, खाली जगह व मिट्टी की पपड़ी देखें।"],
+    ["Thinning & early growth","छंटाई व शुरुआती बढ़वार","15–25 DAS","15–25 दिन","Maintain the recommended plant stand by thinning and gap filling; control weeds before they compete strongly.","छंटाई व खाली जगह भरकर उचित पौध संख्या रखें; खरपतवार को प्रतिस्पर्धा बढ़ने से पहले नियंत्रित करें।","Check plant spacing and early weed load.","पौध दूरी व शुरुआती खरपतवार देखें।"],
+    ["Tillering to booting","कल्ले से बाली अवस्था","25–45 DAS","25–45 दिन","Conserve moisture and apply nutrients only as per local recommendation and rainfall outlook.","नमी बचाएं और स्थानीय सिफारिश व वर्षा स्थिति के अनुसार ही पोषण दें।","Scout for downy mildew, ergot and shoot-fly symptoms.","डाउनी मिल्ड्यू, अरगट व शूट फ्लाई के लक्षण देखें।"],
+    ["Flowering & grain fill","फूल व दाना भरना","45 DAS onward","45 दिन से आगे","Avoid moisture stress around flowering and grain filling; harvest at physiological maturity when advised.","फूल व दाना भरने के समय नमी की कमी न होने दें; उचित परिपक्वता पर कटाई करें।","Check earhead health and grain maturity.","बालियों का स्वास्थ्य व दाने की परिपक्वता देखें।"]
+  ]},
+  soybean:{en:"Soybean",hi:"सोयाबीन",seasonEn:"Kharif • usually late June–July, with assured moisture",seasonHi:"खरीफ • पर्याप्त नमी के साथ सामान्यतः जून अंत–जुलाई",stages:[
+    ["Sowing & emergence","बुवाई व अंकुरण","0–10 DAS","0–10 दिन","Use certified seed and recommended seed treatment/inoculant. Ensure drainage; do not sow into waterlogged soil.","प्रमाणित बीज व अनुशंसित बीज उपचार/कल्चर अपनाएं। जल निकास रखें; जलभराव में बुवाई न करें।","Check emergence, seedling disease and drainage.","अंकुरण, पौध गलन व जल निकास देखें।"],
+    ["Vegetative growth","शाकीय बढ़वार","15–35 DAS","15–35 दिन","Keep the crop weed-free during early growth and avoid inter-row root injury during hoeing.","शुरुआती बढ़वार में खेत खरपतवार मुक्त रखें; निराई में जड़ों को नुकसान न पहुंचाएं।","Check weeds, nodulation and leaf-feeding insects.","खरपतवार, जड़ों की गांठें व पत्ती खाने वाले कीट देखें।"],
+    ["Flowering & pod set","फूल व फली बनना","35–60 DAS","35–60 दिन","Avoid moisture stress and waterlogging. Monitor defoliators and sucking pests using field counts.","नमी की कमी व जलभराव दोनों से बचाएं। पत्ती खाने वाले व रस चूसने वाले कीटों की खेत में गिनती से निगरानी करें।","Inspect flowers, young pods and canopy for pest build-up.","फूल, नई फलियां व पौधों पर कीट बढ़ोतरी देखें।"],
+    ["Pod fill & maturity","फली भरना व पकना","60 DAS onward","60 दिन से आगे","Maintain drainage after rain; harvest at the recommended maturity to reduce shattering and quality loss.","बारिश के बाद जल निकास रखें; दाने झड़ने व गुणवत्ता हानि से बचने के लिए उचित परिपक्वता पर कटाई करें।","Check pod colour, seed fill and lodging.","फलियों का रंग, दाना भराव व फसल गिरना देखें।"]
+  ]},
+  groundnut:{en:"Groundnut",hi:"मूंगफली",seasonEn:"Kharif • usually June–July; local summer crop windows vary",seasonHi:"खरीफ • सामान्यतः जून–जुलाई; ग्रीष्मकालीन समय क्षेत्र अनुसार",stages:[
+    ["Sowing & emergence","बुवाई व अंकुरण","0–15 DAS","0–15 दिन","Use healthy, bold kernels and avoid damaging the seed coat during shelling. Ensure a friable seedbed.","स्वस्थ, भरे दाने लें और छिलका उतारते समय बीजावरण को नुकसान न पहुंचाएं। भुरभुरी क्यारी रखें।","Check uniform emergence and seedling gaps.","समान अंकुरण व खाली जगह देखें।"],
+    ["Vegetative & flowering","बढ़वार व फूल","15–35 DAS","15–35 दिन","Keep the crop weed-managed and avoid moisture stress at flowering. Follow soil-test-based calcium and sulphur advice.","खरपतवार नियंत्रित रखें और फूल अवस्था में नमी की कमी न होने दें। कैल्शियम व सल्फर मृदा जांच/स्थानीय सलाह से दें।","Look for leaf spots and early pest incidence.","पत्ती धब्बा व शुरुआती कीट देखें।"],
+    ["Pegging","पेगिंग / सुई बनना","30–50 DAS","30–50 दिन","Keep the surface soil loose and moist enough for pegs to enter; avoid deep interculture near plants.","पेग के मिट्टी में जाने हेतु ऊपरी मिट्टी भुरभुरी व पर्याप्त नम रखें; पौधों के पास गहरी गुड़ाई न करें।","Check peg entry and soil crusting.","पेग का मिट्टी में प्रवेश व पपड़ी देखें।"],
+    ["Pod development","फली विकास","50 DAS onward","50 दिन से आगे","Avoid drought and waterlogging during pod development. Assess maturity before digging to reduce immature pods.","फली विकास के समय सूखा व जलभराव दोनों से बचें। खुदाई से पहले परिपक्वता जांचें।","Sample plants to assess pod maturity.","कुछ पौधे निकालकर फलियों की परिपक्वता जांचें।"]
+  ]},
+  maize:{en:"Maize",hi:"मक्का",seasonEn:"Kharif • usually June–July; irrigated seasons vary",seasonHi:"खरीफ • सामान्यतः जून–जुलाई; सिंचित मौसम क्षेत्र अनुसार",stages:[
+    ["Sowing & establishment","बुवाई व स्थापना","0–15 DAS","0–15 दिन","Use locally recommended seed, maintain uniform depth and ensure drainage after heavy rain.","स्थानीय अनुशंसित बीज लें, समान गहराई रखें और तेज बारिश के बाद जल निकास करें।","Check emergence and cutworm/seedling damage.","अंकुरण व कटवर्म/पौध क्षति देखें।"],
+    ["Knee-high stage","घुटना ऊंचाई अवस्था","25–35 DAS","25–35 दिन","Control weeds and maintain adequate moisture. Apply any split nutrient dose only as locally recommended.","खरपतवार नियंत्रित करें व पर्याप्त नमी रखें। पोषण की अगली किस्त स्थानीय सिफारिश से ही दें।","Inspect whorls for fall armyworm windowing and frass.","पत्तियों की कीप में फॉल आर्मीवर्म के छेद व मल देखें।"],
+    ["Tasseling & silking","टैसलिंग व सिल्किंग","45–65 DAS","45–65 दिन","This is a moisture-sensitive stage. Avoid water stress during tasseling, silking and pollination.","यह नमी के प्रति संवेदनशील अवस्था है। टैसलिंग, सिल्किंग व परागण के समय पानी की कमी न होने दें।","Check silk emergence, pollination and pest injury.","सिल्क निकलना, परागण व कीट क्षति देखें।"],
+    ["Grain fill & maturity","दाना भरना व पकना","65 DAS onward","65 दिन से आगे","Maintain crop health through grain fill and harvest when husks and kernels reach suitable maturity.","दाना भरने तक फसल स्वस्थ रखें और भुट्टे/दाने उचित परिपक्वता पर काटें।","Check kernel development and stalk lodging.","दाने का विकास व तना गिरना देखें।"]
+  ]},
+  tomato:{en:"Tomato",hi:"टमाटर",seasonEn:"Season varies by district and open-field / protected system; confirm local transplanting window",seasonHi:"जिला व खुले खेत/संरक्षित खेती के अनुसार मौसम बदलता है; स्थानीय रोपाई समय की पुष्टि करें",stages:[
+    ["Nursery raising","नर्सरी तैयारी","Before transplanting","रोपाई से पहले","Use a raised, well-drained nursery bed or clean pro-trays, healthy seed and clean media. Avoid overcrowding and excess watering.","ऊंची, जल निकास वाली नर्सरी क्यारी या साफ प्रो-ट्रे, स्वस्थ बीज व स्वच्छ माध्यम लें। अधिक घनत्व व ज्यादा पानी से बचें।","Inspect seedlings for damping-off, uneven growth and insect vectors.","पौधों में आर्द्र गलन, असमान बढ़वार व कीट वाहक देखें।"],
+    ["Transplant establishment","रोपाई व स्थापना","0–15 DAT","0–15 दिन","Transplant hardened, healthy seedlings in a well-drained field. Irrigate lightly after transplanting and replace failed plants early.","सख्त की गई स्वस्थ पौध जल निकास वाले खेत में लगाएं। रोपाई बाद हल्की सिंचाई करें और खराब पौध जल्दी बदलें।","Check survival, wilting and soil moisture.","पौध जीवित रहना, मुरझाना व मिट्टी की नमी देखें।"],
+    ["Vegetative growth & training","शाकीय बढ़वार व सहारा","15–35 DAT","15–35 दिन","Maintain uniform moisture, weed carefully and provide staking/support for varieties that need it. Avoid root injury.","समान नमी रखें, सावधानी से निराई करें और जरूरत वाली किस्मों को सहारा दें। जड़ों को चोट न पहुंचाएं।","Scout for leaf curl, whitefly, leaf miner and early blight symptoms.","लीफ कर्ल, सफेद मक्खी, लीफ माइनर व अगेती झुलसा देखें।"],
+    ["Flowering, fruit set & picking","फूल, फल लगना व तुड़ाई","35 DAT onward","35 दिन से आगे","Avoid moisture fluctuations during flowering and fruit development. Pick regularly at the market-required maturity and grade carefully.","फूल व फल विकास में नमी का उतार-चढ़ाव न होने दें। बाजार की जरूरत अनुसार नियमित तुड़ाई व ग्रेडिंग करें।","Remove virus-affected plants, inspect fruit borer damage and harvest without bruising.","वायरस प्रभावित पौधे हटाएं, फल छेदक क्षति देखें और बिना चोट पहुंचाए तुड़ाई करें।"]
+  ]}
+};
+function renderIntelligence(distArg,zArg){
+  const id=document.getElementById("intelCrop").value;
+  const d=distArg||DISTRICTS.find(x=>x.en===document.getElementById("dist").value)||DISTRICTS[0];
+  const z=zArg||ZONES[d.z];
+  const c=INTEL_CROPS[id]||INTEL_CROPS.wheat;
+  const hi=lang==="hi";
+  document.getElementById("intelDistrictView").value=hi?d.hi+" ("+d.en+")":d.en;
+  document.getElementById("intelSub").textContent=hi?"फसल की अवस्था के अनुसार खेत में किए जाने वाले काम":"Stage-wise field actions for Rajasthan farmers";
+  document.getElementById("intelCropLabel").textContent=hi?"फसल चुनें":"Select crop";
+  document.getElementById("intelDistrictLabel").textContent=hi?"चुना हुआ जिला":"Selected district";
+  document.getElementById("intelTag").textContent=hi?"खेत मार्गदर्शिका":"FIELD GUIDE";
+  document.getElementById("intelContext").textContent=(hi?"क्षेत्र: ":"Zone: ")+z.n+" • "+(hi?"मौसम: ":"Season: ")+(hi?c.seasonHi:c.seasonEn)+(id==="tomato"?(hi?" • स्थानीय KVK से पुष्टि करें":" • confirm with local KVK"):"");
+  document.getElementById("intelStages").innerHTML=c.stages.map(s=>'<article class="intel-stage"><h3>'+ (hi?s[1]:s[0]) +'</h3><small>'+(hi?s[3]:s[2])+'</small><p><b>'+(hi?"क्या करें: ":"Do: ")+'</b>'+(hi?s[5]:s[4])+'</p><p><b>'+(hi?"क्या देखें: ":"Check: ")+'</b>'+(hi?s[7]:s[6])+'</p></article>').join("");
+  document.getElementById("intelCaution").textContent=hi?"यह सामान्य खेत मार्गदर्शिका है। बुवाई समय, किस्म व पोषक तत्व की मात्रा के लिए वर्तमान राजस्थान KVK/कृषि विश्वविद्यालय की सलाह और मृदा जांच देखें। केवल इस मॉड्यूल के आधार पर कीटनाशक का प्रयोग तय न करें।":"General field guide only. Confirm sowing window, variety and nutrient dose with current Rajasthan KVK / SAU advice and soil test. Do not use this module alone to decide pesticide application.";
+}
+
+
 function populateDist(){
   const sel=document.getElementById("dist"), prev=sel.value;
   const list=DISTRICTS.filter(d=>belt==="all"||d.b===belt);
@@ -530,6 +654,7 @@ function render(){
   const z=ZONES[dist.z];
   const a=(parseFloat(document.getElementById("area").value)||0)*(parseFloat(document.getElementById("unit").value)||1);
   const tankL=parseFloat(document.getElementById("tank").value)||15;
+  renderIntelligence(dist,z);
 
   document.getElementById("zoneStrip").textContent=`${z.n} • ${lang==="en"?"Rainfall":"वर्षा"}: ${z.r}`;
 
